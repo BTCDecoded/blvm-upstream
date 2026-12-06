@@ -32,7 +32,10 @@ async-trait = "0.1"
 tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "sync", "net", "io-util", "time"] }
 tracing = "0.1"
 blvm-sdk = { version = ">=0.1, <1", optional = true, default-features = false, features = ["node"] }
-blvm-node = { version = ">=0.1, <1", optional = true }
+# RocksDB is a default feature of blvm-node. The aarch64 cross image's
+# libclang is 3.8 and cannot run that bindgen. This module does not import
+# a chainstate, so the build keeps the rest of the default set.
+blvm-node = { version = ">=0.1, <1", optional = true, default-features = false, features = ["sysinfo", "heed3", "libc", "production", "jemalloc", "module-encryption", "module-bootstrap", "utxo-commitments", "protocol-verification", "iroh", "dandelion", "sigop", "rest-api"] }
 
 [dev-dependencies]
 tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
