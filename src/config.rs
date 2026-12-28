@@ -38,6 +38,9 @@ impl Default for UpstreamConfig {
 }
 
 impl UpstreamConfig {
+    /// A missing file is the default: empty sources, poll 10 s, timeout 5000 ms.
+    ///
+    /// Decision: docs/decisions/missing-config-starts-empty.md
     pub fn load(path: impl AsRef<std::path::Path>) -> anyhow::Result<Self> {
         let path = path.as_ref();
         if !path.exists() {

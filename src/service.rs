@@ -29,6 +29,10 @@ impl<H: HttpFetch + 'static> UpstreamService<H> {
         }
     }
 
+    /// Replace the cache with this poll. A failed source does not keep its last
+    /// healthy snapshot.
+    ///
+    /// Decision: docs/decisions/failed-refresh-drops-last-snapshot.md
     pub async fn refresh(&self) {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)

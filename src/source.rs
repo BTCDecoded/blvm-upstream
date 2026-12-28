@@ -137,6 +137,10 @@ async fn get_ok(http: &dyn HttpFetch, url: &str, timeout_ms: u64) -> Result<Vec<
     Ok(response.body)
 }
 
+/// Map `fastestFee`, `halfHourFee`, and `hourFee` to targets 1, 3, and 6.
+/// `economyFee` is ignored.
+///
+/// Decision: docs/decisions/mempool-space-fees-keep-three-targets.md
 pub fn parse_mempool_space_fees(body: &[u8]) -> Result<Vec<(u32, u64)>, String> {
     let value: Value = serde_json::from_slice(body).map_err(|err| err.to_string())?;
     let mut quotes = Vec::new();
@@ -156,6 +160,10 @@ pub fn parse_mempool_space_fees(body: &[u8]) -> Result<Vec<(u32, u64)>, String> 
     Ok(quotes)
 }
 
+/// Keep every non-zero confirmation target in the Esplora map. Do not filter to
+/// targets 1, 3, and 6.
+///
+/// Decision: docs/decisions/esplora-fees-keep-every-nonzero-target.md
 pub fn parse_esplora_fees(body: &[u8]) -> Result<Vec<(u32, u64)>, String> {
     let value: Value = serde_json::from_slice(body).map_err(|err| err.to_string())?;
     let object = value
@@ -252,6 +260,8 @@ fn parse_bitcoind_batch(body: &[u8]) -> Result<Fetched, String> {
             by_id.insert(id.to_string(), row);
         }
     }
+    // getmempoolinfo must succeed. The snapshot does not store the mempool result.
+    // Decision: docs/decisions/bitcoind-batch-requires-getmempoolinfo.md
     let mempool = by_id
         .get("mempool")
         .ok_or_else(|| "bitcoind batch missing getmempoolinfo".to_string())?;
@@ -269,6 +279,8 @@ fn parse_bitcoind_batch(body: &[u8]) -> Result<Fetched, String> {
         .and_then(Value::as_str)
         .ok_or_else(|| "getbestblockhash missing".to_string())?
         .to_string();
+    // Skip a missing or unusable estimatesmartfee row. Fail only when no quote remains.
+    // Decision: docs/decisions/bitcoind-fees-skip-unusable-target.md
     let mut quotes = Vec::new();
     for target in BITCOIND_FEE_TARGETS {
         let Some(row) = by_id.get(&format!("fee-{target}")) else {
@@ -295,6 +307,9 @@ fn parse_bitcoind_batch(body: &[u8]) -> Result<Fetched, String> {
     })
 }
 
+/// Tip height body: trim whitespace and surrounding quotes, then parse `u64`.
+///
+/// Decision: docs/decisions/tip-body-trims-quotes.md
 fn parse_height(body: &[u8]) -> Result<u64, String> {
     let text = String::from_utf8_lossy(body);
     let text = text.trim().trim_matches('"');
@@ -302,6 +317,7 @@ fn parse_height(body: &[u8]) -> Result<u64, String> {
         .map_err(|_| format!("tip height is not an integer: {text}"))
 }
 
+// Tip hash body: trim whitespace and surrounding quotes.
 fn parse_hash(body: &[u8]) -> Result<String, String> {
     let text = String::from_utf8_lossy(body);
     let text = text.trim().trim_matches('"').to_string();
